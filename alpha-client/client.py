@@ -13,11 +13,12 @@ from tkinter import filedialog, messagebox
 import webbrowser
 
 import alpha_core as core
+import mod_profile
 from art import BLUE, LILAC, MINT, cube, landscape
 
 BG, PANEL, LINE = "#0e0e19", "#191928", "#32324b"
 WHITE, MUTED = "#faf9ff", "#aaaac5"
-ACCENTS = {"Stable": MINT, "Nightly": LILAC, "Local": BLUE}
+ACCENTS = {"Alpha": MINT, "Stable": "#ffd091", "Nightly": LILAC, "Local": BLUE}
 FONT = {"win32": "Segoe UI", "darwin": "Helvetica Neue"}.get(sys.platform, "DejaVu Sans")
 TITLE = "The Cube Alpha Client"
 
@@ -53,7 +54,7 @@ class Client:
         self.local = Path(self.local_file.read_text(encoding="utf-8")) if self.local_file.is_file() else None
         self.games = core.installed(root)
         self.releases = {}
-        self.mode = "Local" if self.local and sys.platform != "win32" else "Stable"
+        self.mode = "Alpha"
         self.queue = Queue()
         self.checking = self.downloading = False
         self.process = None
@@ -96,7 +97,7 @@ class Client:
             cards.columnconfigure(i, weight=1, uniform="card")
             card = tk.Frame(cards, height=86, cursor="hand2", highlightthickness=1,
                             takefocus=True, highlightcolor=WHITE, bg=PANEL)
-            card.grid(row=0, column=i, sticky="ew", padx=(0 if i == 0 else 6, 0 if i == 2 else 6))
+            card.grid(row=0, column=i, sticky="ew", padx=(0 if i == 0 else 6, 0 if i == len(ACCENTS)-1 else 6))
             heading = label(card, key if key != "Local" else "Local game", 16, bold=True)
             heading.place(x=17, y=17)
             detail = label(card, "", 13, MUTED)
@@ -140,6 +141,9 @@ class Client:
             self.render()
 
     def current(self):
+        if self.mode == "Alpha":
+            path = mod_profile.entry(self.root)
+            return path if path.is_file() else None
         return self.local if self.mode == "Local" else self.games.get(self.mode)
 
     def draw(self, event=None):
@@ -150,7 +154,10 @@ class Client:
         landscape(c, w, h, self.mode)
         release = self.releases.get(self.mode)
         game = self.current()
-        if self.mode == "Local":
+        if self.mode == "Alpha":
+            title = "Modded edition    /    1.1.0"
+            info = "NuttyMod Client   /   Build Mode   /   Ortain"
+        elif self.mode == "Local":
             title = "Local installation"
             info = game.name if game else "Choose a trusted game EXE or Python entry point."
         else:
@@ -162,10 +169,14 @@ class Client:
             else:
                 info = "Checking official downloads…" if self.checking else "Release unavailable. Refresh or use Local game."
         c.create_text(33, h*.195, text=title.upper(), anchor="w", font=font(13, True), fill=ACCENTS[self.mode])
-        c.create_text(30, h*.36, text="The Cube Beta", anchor="w", font=font(43, True), fill=WHITE)
+        c.create_text(30, h*.36, text="Alpha Client" if self.mode == "Alpha" else "The Cube Beta",
+                      anchor="w", font=font(43, True), fill=WHITE)
         c.create_text(33, h*.545, text=info, anchor="w", font=font(14), fill="#cecaee", width=365)
 
     def animate(self):
+        if self.process is not None or not self.window.winfo_viewable():
+            self.window.after(500, self.animate)
+            return
         self.phase += .05
         self.hero.move("puzzle", 0, .24*math.sin(self.phase))
         self.window.after(40, self.animate)
@@ -174,6 +185,7 @@ class Client:
         game = self.current()
         release = self.releases.get(self.mode)
         local = self.mode == "Local"
+        alpha = self.mode == "Alpha"
         busy = self.downloading or self.process is not None
         self.refresh.configure(state="disabled" if busy or self.checking else "normal")
         for key, (card, heading, detail, dot) in self.cards.items():
@@ -184,10 +196,12 @@ class Client:
             for widget in (heading, detail, dot):
                 widget.configure(bg=bg)
             dot.configure(text="●" if selected else "○", fg=accent if selected else MUTED)
-            if key == "Local":
+            if key == "Alpha":
+                detail.configure(text="Installed" if mod_profile.entry(self.root).is_file() else "Mods + optimizer")
+            elif key == "Local":
                 detail.configure(text="Linked game" if self.local else "Use an existing copy")
             elif key in self.games:
-                detail.configure(text=f"{self.games[key].parent.name}  •  Installed")
+                detail.configure(text=f"{self.games[key].parent.name}  •  Ready")
             elif key in self.releases:
                 detail.configure(text=self.releases[key].tag)
             else:
@@ -195,6 +209,8 @@ class Client:
 
         primary = "Choose game" if local else "Install portable"
         secondary = "Change game" if local else "Release notes"
+        if alpha:
+            primary, secondary = "Install Alpha", "Mod guide"
         if game:
             primary = "Play game" if sys.platform == "win32" or game.suffix == ".py" else "Open folder"
             if release and core.version(release.tag) > core.version(game.parent.name):
@@ -202,7 +218,7 @@ class Client:
         if busy:
             primary = "Installing…" if self.downloading else "Running…"
         self.primary.configure(text=primary, bg=ACCENTS[self.mode], highlightbackground=ACCENTS[self.mode],
-                               state="disabled" if busy or not (local or game or release) else "normal")
+                               state="disabled" if busy or not (alpha or local or game or release) else "normal")
         self.secondary.configure(text=secondary, state="disabled" if busy or (local and not game) else "normal")
         if local and not game:
             self.secondary.place_forget()
@@ -234,6 +250,9 @@ class Client:
                 kind, value, error = self.queue.get_nowait()
             except Empty:
                 break
+            if kind == "stage":
+                self.status.configure(text=value)
+                continue
             if kind == "progress":
                 self.status.configure(text=f"Downloading from GitHub  •  {value}%" if value < 100
                                       else "Verifying SHA-256 and unpacking…")
@@ -242,7 +261,11 @@ class Client:
                 self.checking = False
                 if not error:
                     self.releases = value
-                message = "Release list unavailable. Local games still work." if error else "Official downloads  •  Windows x64"
+                if self.downloading or self.process:
+                    self.render()
+                    continue
+                message = ("Portable list unavailable. Installed games still work." if error else
+                           "Alpha uses Python   /   Stable and Nightly use Windows x64")
             else:
                 self.downloading = False
                 self.games = core.installed(self.root)
@@ -274,6 +297,19 @@ class Client:
         except (ValueError, OSError) as exc:
             messagebox.showerror("Cannot link game", str(exc))
 
+    def install_alpha(self):
+        if not messagebox.askokcancel("Install Alpha in a new folder",
+                "Download Cube Beta nightly.3, NuttyMod Client, Build Mode and Ortain from GitHub? "
+                "Alpha also installs pygame-ce and Pymunk in a private Python environment.\n\n"
+                "This enables CPELoader's unlocked mode, NuttyMod Root and Root Mode only in the "
+                "new game copy. Mods run Python code. In-game updates stay blocked. "
+                "Other installations and saves are unchanged."):
+            return
+        self.downloading = True
+        self.render()
+        self.worker("install", lambda: mod_profile.install(
+            self.root, lambda message: self.queue.put(("stage", message)), allow_unlock=True))
+
     def start_install(self):
         release = self.releases[self.mode]
         if not messagebox.askokcancel("Install The Cube Beta",
@@ -290,17 +326,28 @@ class Client:
     def primary_action(self):
         game = self.current()
         if not game:
+            if self.mode == "Alpha":
+                return self.install_alpha()
             return self.choose() if self.mode == "Local" else self.start_install()
         if sys.platform != "win32" and game.suffix.lower() == ".exe":
             return self.files()
         try:
-            self.process = core.launch(game)
+            self.process = mod_profile.launch(self.root) if self.mode == "Alpha" else core.launch(game)
             self.status.configure(text="The Cube Beta is running.")
             self.render()
         except (OSError, ValueError) as exc:
             messagebox.showerror("Could not launch", str(exc))
 
     def secondary_action(self):
+        if self.mode == "Alpha":
+            return messagebox.showinfo("Alpha mod guide",
+                "Press Enter at the CPELoader warning.\n\n"
+                "B   Build Mode in solo play\n1 / 2 / 3   Block, ball or fixed beam\n"
+                "Click to place, R to rotate, Z to undo, Esc to leave.\n\n"
+                "F8   NuttyMod HUD, physics and CPE settings\n"
+                "Solo optimizer limits particles and solver work for speed.\n"
+                "Ortain adds motion trails and a pulse when shapes spawn.\n\n"
+                "Alpha Pack is a separate optional add-on.")
         if self.mode == "Local":
             return self.choose()
         game, release = self.current(), self.releases.get(self.mode)
@@ -314,7 +361,7 @@ class Client:
 
     def pack_action(self):
         if not self.current() or self.mode == "Local":
-            messagebox.showinfo("Alpha Pack", "Install a portable build here to toggle Alpha Pack. "
+            messagebox.showinfo("Alpha Pack", "Install Alpha or a portable build here to toggle Alpha Pack. "
                                 "For a local game, drag alpha_pack.py into the game's Add-on Dock "
                                 "and select Reload. The file's folder will open now.")
             return self.files(core.PACK.parent.resolve())

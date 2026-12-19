@@ -59,7 +59,8 @@ def landscape(c, width, height, mode):
         c.create_rectangle(px, 0, px+2, height, fill="#181739", outline="",
                            stipple=("", "gray75", "gray50", "gray25", "gray12")[min(4, int(t*5))])
     palette = {
-        "Stable": ("#ceffec", MINT, "#159d96"),
+        "Alpha": ("#ceffec", MINT, "#159d96"),
+        "Stable": ("#fff0cd", "#ffd091", "#df7846"),
         "Nightly": ("#ece6ff", LILAC, "#7752ef"),
         "Local": ("#d5f4ff", BLUE, "#3e76da"),
     }[mode]

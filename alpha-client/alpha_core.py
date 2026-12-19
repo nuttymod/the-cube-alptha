@@ -154,7 +154,7 @@ def game_exe(folder):
     return matches[0]
 
 
-def unpack(archive, folder):
+def extract_zip(archive, folder):
     """Extract into a new, private staging folder only."""
     with zipfile.ZipFile(archive) as bundle:
         if len(bundle.infolist()) > 20_000:
@@ -173,6 +173,10 @@ def unpack(archive, folder):
                 raise ValueError("Unsafe or oversized portable ZIP.")
             seen.add(name.casefold())
         bundle.extractall(folder)
+
+
+def unpack(archive, folder):
+    extract_zip(archive, folder)
     return game_exe(folder)
 
 
