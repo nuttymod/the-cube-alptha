@@ -1,5 +1,12 @@
 # The Cube Alptha
 
+Looking for **The Cube Alpha Client**? [Download the standalone launcher](https://github.com/nuttymod/the-cube-alptha/raw/refs/heads/main/downloads/The-Cube-Alpha-Client.zip)
+and follow the [client installation guide](alpha-client/README.md). After extracting
+the ZIP, open the `alpha-client` folder and run `sh install.sh` on Linux or macOS,
+or double-click `install.cmd` on Windows for the download.net VFDN installer.
+
+## The bundled game
+
 A separate modded edition of The Cube with NuttyMod Client, CPE settings,
 NuttyMod Loader, built-in game-level Root and a live connection screen.
 

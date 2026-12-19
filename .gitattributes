@@ -6,3 +6,5 @@
 *.png -text
 *.ico -text
 *.mp3 -text
+
+*.vfdn -text

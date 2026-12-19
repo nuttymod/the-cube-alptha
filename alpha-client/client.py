@@ -155,7 +155,7 @@ class Client:
         release = self.releases.get(self.mode)
         game = self.current()
         if self.mode == "Alpha":
-            title = "Modded edition    /    1.1.0"
+            title = "Modded edition    /    1.1.1"
             info = "NuttyMod Client   /   Build Mode   /   Ortain"
         elif self.mode == "Local":
             title = "Local installation"
@@ -236,12 +236,16 @@ class Client:
         self.render()
         self.worker("catalog", core.discover)
 
+    def post(self, kind, value=None, error=None):
+        """All worker updates use the same message format consumed by poll."""
+        self.queue.put((kind, value, error))
+
     def worker(self, kind, work):
         def run():
             try:
-                self.queue.put((kind, work(), None))
+                self.post(kind, work())
             except Exception as exc:
-                self.queue.put((kind, None, str(exc)))
+                self.post(kind, error=str(exc))
         threading.Thread(target=run, daemon=True).start()
 
     def poll(self):
@@ -308,7 +312,7 @@ class Client:
         self.downloading = True
         self.render()
         self.worker("install", lambda: mod_profile.install(
-            self.root, lambda message: self.queue.put(("stage", message)), allow_unlock=True))
+            self.root, lambda message: self.post("stage", message), allow_unlock=True))
 
     def start_install(self):
         release = self.releases[self.mode]
@@ -321,7 +325,7 @@ class Client:
         self.render()
         self.status.configure(text="Connecting to GitHub…")
         self.worker("install", lambda: core.install(self.root, release,
-                    lambda p: self.queue.put(("progress", p, None))))
+                    lambda p: self.post("progress", p)))
 
     def primary_action(self):
         game = self.current()

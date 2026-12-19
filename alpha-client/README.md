@@ -1,16 +1,37 @@
 # The Cube Alpha Client
 
-A standalone launcher for [The Cube Beta](https://nuttyinc578.github.io/the-cube/). Version 1.1.0 adds a modded **Alpha** edition with an animated title screen, Build Mode, Ortain physics and the NuttyMod Client. You can move the launcher folder on its own. The game and third-party mods download separately.
+A standalone launcher for [The Cube Beta](https://nuttyinc578.github.io/the-cube/). Version 1.1.1 fixes installation progress and includes a modded **Alpha** edition with an animated title screen, Build Mode, Ortain physics and the NuttyMod Client. You can move the launcher folder on its own. The game and third-party mods download separately.
 
 [Title screen](https://github.com/nuttymod/the-cube-alptha/blob/main/docs/alpha-client/title.png) · [Build Mode](https://github.com/nuttymod/the-cube-alptha/blob/main/docs/alpha-client/build.png) · [NuttyMod menu](https://github.com/nuttymod/the-cube-alptha/blob/main/docs/alpha-client/nuttymod.png)
 
-## Start
+## Install or update the launcher
 
-Install Python 3.11 or newer with Tk. The launcher uses the Python standard library. Extract the entire ZIP before launching.
+Download [The Cube Alpha Client ZIP](https://github.com/nuttymod/the-cube-alptha/raw/refs/heads/main/downloads/The-Cube-Alpha-Client.zip) and extract it before starting. Install Python 3.11 or newer with Tk and venv. Close any older launcher window first. Installing the launcher does not download the game or change existing profiles.
 
-- **Windows** — double-click **Launch The Cube Alpha Client.cmd**.
-- **Linux or macOS** — open a terminal in the client folder and run `sh launch.sh`. On Debian or Ubuntu, the system Tk package is `python3-tk`.
-- **From a Python environment** — run `python client.py`.
+### Linux and macOS
+
+Run these commands from the extracted `alpha-client` folder or the repository root.
+
+```sh
+sh install.sh
+"$HOME/.local/bin/cube-alpha-client"
+```
+
+The installer copies the launcher to a versioned folder in `~/.local/share/the-cube-alpha-client` and creates the `cube-alpha-client` command under `~/.local/bin`. If this directory is on PATH, you can start it by name. No sudo is needed. On Debian and Ubuntu, install `python3-tk` and `python3-venv` if missing.
+
+### Windows
+
+1. Install [Node.js 22 or newer](https://nodejs.org/) for the [download.net](https://nuttyinc578.github.io/download.net/) package tool. Python with Tk is required to run the client.
+2. Double-click **install.cmd** in the extracted `alpha-client` folder.
+3. Open **The Cube Alpha Client** from the Start menu. The installer also prints the folder under `%LOCALAPPDATA%\Programs` where you can open **Launch The Cube Alpha Client.cmd**.
+
+The ZIP includes the verified VFDN folder package, download.net's official command-line tools and a setup configuration compiled with Vned. This local install needs no download.net account. The separate `.vfdn` file is for users of the [download.net folder package tools](https://github.com/nuttyinc578/download.net/blob/main/docs/FOLDER-PACKAGES.md). It requires a Python installation. It does not register a store listing.
+
+### Portable launch
+
+Run `python client.py`, `sh launch.sh` or **Launch The Cube Alpha Client.cmd** directly in the extracted folder to skip installing shortcuts.
+
+If an older Alpha install stalled with “expected 3, got 2”, close the old launcher and start this version. It detects installations that finished in the background. If **Install Alpha** still appears, start it again when the previous install has stopped.
 
 ## Play Alpha
 
@@ -63,5 +84,7 @@ Back up saves before removing game folders. Deleting the client itself leaves th
 ## Development
 
 Run `python -m unittest discover -v` in this folder for offline tests. Run `python smoke_mods.py` for an opt-in live installation in a temporary directory. This test downloads the packages, enables the loader in that disposable copy, and exercises the real loading screen, title, optimizer, Ortain, NuttyMod and building tools with dummy SDL drivers. Pass an existing output folder to save three screenshots.
+
+From the repository root, run `python tools/package_alpha.py` with Python 3.11+ and Node.js 22+ to rebuild the ZIP and VFDN. The build checks pinned upstream hashes and compiles the trusted `tools/alpha_installer.vned` with [the Vned runtime](https://github.com/nuttyinc578/Vned-progeraiming-lingerge/tree/ca943f962c468b6d1d35025672aa14cec30b4c53). As in download.net, the runtime is used only at build time. The official `vnedfordownloaddotnet` CLI builds and inspects an explicit inventory. The Windows installer uses its `extract` command to validate both the package and individual files before committing the new folder.
 
 The client is MIT licensed. The game and downloaded content keep their own licenses.

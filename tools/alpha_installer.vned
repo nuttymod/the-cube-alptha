@@ -1,0 +1,2 @@
+SET PROTOCOL 1
+IF PROTOCOL == 1 THEN PRINT '{"protocol":1,"id":"the-cube-alpha-client","installing":"Verifying and installing The Cube Alpha Client with download.net...","complete":"Alpha Client installed in"}'
